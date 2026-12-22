@@ -27,7 +27,12 @@ export enum PokemonBaseName {
   TOXTRICITY = 'toxtricity',
   EISCUE = 'eiscue',
   SQUAWKABILLY = 'squawkabilly',
-  TATSUGIRI = 'tatsugiri'
+  TATSUGIRI = 'tatsugiri',
+  URSHIFU = 'urshifu',
+  OINKOLOGNE = 'oinkologne',
+  MAUSHOLD = 'maushold',
+  PALAFIN = 'palafin',
+  DUDUNSPARCE = 'dudunsparce'
 }
 
 export const POKEMON_BASE_TO_FORM: Record<PokemonBaseName, string> = {
@@ -59,12 +64,37 @@ export const POKEMON_BASE_TO_FORM: Record<PokemonBaseName, string> = {
   [PokemonBaseName.TOXTRICITY]: 'toxtricity-amped',
   [PokemonBaseName.EISCUE]: 'eiscue-ice',
   [PokemonBaseName.SQUAWKABILLY]: 'squawkabilly-green-plumage',
-  [PokemonBaseName.TATSUGIRI]: 'tatsugiri-curly'
+  [PokemonBaseName.TATSUGIRI]: 'tatsugiri-curly',
+  [PokemonBaseName.URSHIFU]: 'urshifu-single-strike',
+  [PokemonBaseName.OINKOLOGNE]: 'oinkologne-male',
+  [PokemonBaseName.MAUSHOLD]: 'maushold-family-of-four',
+  [PokemonBaseName.PALAFIN]: 'palafin-zero',
+  [PokemonBaseName.DUDUNSPARCE]: 'dudunsparce-two-segment'
 };
 
+/** Pokémon that our own API lists by species, while PokéAPI only has them by gender. */
+const CATALOG_TO_POKE_API_NAME: Record<string, string> = {
+  frillish: 'frillish-male',
+  jellicent: 'jellicent-male',
+  pyroar: 'pyroar-male'
+};
+
+const POKE_API_TO_CATALOG_NAME: Record<string, string> = Object.fromEntries(
+  Object.entries(CATALOG_TO_POKE_API_NAME).map(([catalogName, pokeApiName]) => [pokeApiName, catalogName])
+);
+
+/** Name of a Pokémon in our own API, from the one of its species or the one of PokéAPI. */
 export function getCorrectPokemonName(pokemonName: string): string {
-  const normalizedName = pokemonName.toLowerCase() as PokemonBaseName;
-  return POKEMON_BASE_TO_FORM[normalizedName] || pokemonName;
+  const normalizedName = pokemonName.toLowerCase();
+  return POKEMON_BASE_TO_FORM[normalizedName as PokemonBaseName]
+    || POKE_API_TO_CATALOG_NAME[normalizedName]
+    || pokemonName;
+}
+
+/** Name for the `/pokemon/{name}` endpoint of PokéAPI, which does not accept every species name. */
+export function getPokeApiPokemonName(pokemonName: string): string {
+  const catalogName = getCorrectPokemonName(pokemonName);
+  return CATALOG_TO_POKE_API_NAME[catalogName.toLowerCase()] || catalogName;
 }
 
 export enum PokemonFormName {
@@ -74,6 +104,9 @@ export enum PokemonFormName {
   GIRATINA_ALTERED = 'giratina-altered',
   GIRATINA_ORIGIN = 'giratina-origin',
   TOXTRICITY_AMPED = 'toxtricity-amped',
+  FRILLISH_MALE = 'frillish-male',
+  JELLICENT_MALE = 'jellicent-male',
+  PYROAR_MALE = 'pyroar-male',
   PUMPKABOO_AVERAGE = 'pumpkaboo-average',
   GOURGEIST_AVERAGE = 'gourgeist-average',
   URSHIFU_SINGLE_STRIKE = 'urshifu-single-strike',
@@ -123,6 +156,9 @@ export const POKEMON_FORM_TRANSLATIONS_ES: Record<PokemonFormName, string> & Rec
   [PokemonFormName.GIRATINA_ALTERED]: 'Giratina',
   [PokemonFormName.GIRATINA_ORIGIN]: 'Giratina',
   [PokemonFormName.TOXTRICITY_AMPED]: 'Toxtricity',
+  [PokemonFormName.FRILLISH_MALE]: 'Frillish',
+  [PokemonFormName.JELLICENT_MALE]: 'Jellicent',
+  [PokemonFormName.PYROAR_MALE]: 'Pyroar',
   [PokemonFormName.PUMPKABOO_AVERAGE]: 'Pumpkaboo',
   [PokemonFormName.GOURGEIST_AVERAGE]: 'Gourgeist',
   [PokemonFormName.URSHIFU_SINGLE_STRIKE]: 'Urshifu',

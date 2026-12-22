@@ -12,6 +12,7 @@ import { EvolutionChain } from '../../../../../entities/evolution-chain.entity';
 import { GameVersion } from '../../../../../entities/game-version.entity';
 import { GenerationInfo } from '../../../../../entities/generation.entity';
 import { Pokedex, PokedexList } from '../../../../../entities/poke-api.entity';
+import { getPokeApiPokemonName } from '../../../../../entities/common/enum';
 import { createPlaceHolderMove } from '../utils/move.utils';
 
 @Injectable({
@@ -121,7 +122,7 @@ export class PokeApiService {
   }
 
   getPokemonByName(name: string): Observable<Pokemon> {
-    const url = `${this.apiUrl}/pokemon/${name}/`;
+    const url = `${this.apiUrl}/pokemon/${getPokeApiPokemonName(name)}/`;
     return this.http.get<PokemonFull>(url).pipe(
       map(response => this.convertToLitePokemon(response)),
       catchError(error => {
