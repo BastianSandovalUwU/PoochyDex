@@ -28,7 +28,7 @@
       </div>
       <!-- Descripciones por juego -->
       <div class="lg:col-span-8 space-y-6">
-        @if (getFlavorTextsByGame().length > 0) {
+        @if (flavorTexts.length > 0) {
           <div class="bg-indigo-50 dark:bg-indigo-900/20 p-4 rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-800">
             <h1 class="font-bold text-xl text-gray-900 dark:text-white mb-3">{{ language === 'es' ? 'Descripciones por Juego' : 'Descriptions by Game' }}</h1>
             <div class="border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 overflow-hidden">
@@ -37,9 +37,9 @@
                 <span class="font-semibold col-span-4 text-gray-700 dark:text-gray-300">{{ language === 'es' ? 'Descripción' : 'Description' }}</span>
               </div>
               <div class="grid grid-cols-6">
-                @for (entry of getFlavorTextsByGame(); track entry) {
+                @for (entry of flavorTexts; track entry.version) {
                   <div class="col-span-6 grid grid-cols-1 sm:grid-cols-6 gap-4 border-b border-gray-200 dark:border-gray-600 p-3 last:border-b-0">
-                    <div [ngClass]="getGameVersionColor(entry.version)" class="relative col-span-2 rounded-md text-white border border-gray-300 dark:border-gray-600 flex justify-center items-center py-2">
+                    <div [ngClass]="getGameVersionColor(entry.version)" class="relative col-span-2 rounded-md text-white border border-gray-300 dark:border-gray-600 flex justify-center items-center py-2 pl-2 pr-14">
                       <span class="text-center hover:text-blue-200 cursor-pointer">
                         <app-hyperlink type="game" [value]="entry.version" [textBlue]="false"></app-hyperlink>
                       </span>
