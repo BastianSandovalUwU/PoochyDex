@@ -110,6 +110,7 @@ export class ShowMovementComponent implements OnInit {
     this.flavorTexts = this.getFlavorTextsByGame();
   }
 
+  /** From the oldest game to the most recent one: the order of PokéAPI, like in the Pokédex entries. */
   getFlavorTextsByGame(): Array<{ flavor_text: string; version: string }> {
     const result: Array<{ flavor_text: string; version: string }> = [];
 
@@ -122,10 +123,7 @@ export class ShowMovementComponent implements OnInit {
       });
     });
 
-    // Sort by version_group (newest first)
-    return result.sort((a, b) => {
-      return b.version.localeCompare(a.version);
-    });
+    return result;
   }
 
   getGameVersionColor(gameVersion: string): string {

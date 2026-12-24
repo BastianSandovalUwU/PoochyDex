@@ -172,8 +172,10 @@ export class PokemonMovesComponent implements OnInit, OnDestroy, OnChanges {
   extractVersionGroups(): void {
     const desiredOrder = [
       "champions",
+      "legends-za",
       "scarlet-violet",
-      "brilliant-diamond-and-shining-pearl",
+      "legends-arceus",
+      "brilliant-diamond-shining-pearl",
       "sword-shield",
       "lets-go-pikachu-lets-go-eevee",
       "ultra-sun-ultra-moon",
@@ -215,20 +217,19 @@ export class PokemonMovesComponent implements OnInit, OnDestroy, OnChanges {
     this.trainSelectedVersionGroup = this.trainVersionGroups[0] ?? '';
     this.selectedTabIndexTrain = 0;
 
-    const defaultVersion = 'scarlet-violet';
+    // Without Scarlet and Violet, the most recent game goes first. The active tab and the moves
+    // below it must belong to the same game.
+    const defaultIndex = Math.max(this.versionGroups.indexOf('scarlet-violet'), 0);
+    const defaultVersion = this.versionGroups[defaultIndex] ?? '';
 
-    if (this.versionGroups.includes(defaultVersion)) {
-      this.machineSelectedVersionGroup = defaultVersion;
-      this.levelUpSelectedVersionGroup = defaultVersion;
-      this.tutorSelectedVersionGroup = defaultVersion;
-      this.eggSelectedVersionGroup = defaultVersion;
-    } else if (this.versionGroups.length > 0) {
-      const lastVersion = this.versionGroups[this.versionGroups.length - 1];
-      this.machineSelectedVersionGroup = lastVersion;
-      this.levelUpSelectedVersionGroup = lastVersion;
-      this.tutorSelectedVersionGroup = lastVersion;
-      this.eggSelectedVersionGroup = lastVersion;
-    }
+    this.selectedTabIndex = defaultIndex;
+    this.selectedTabIndexMT = defaultIndex;
+    this.selectedTabIndexTutor = defaultIndex;
+    this.selectedTabIndexTutorEgg = defaultIndex;
+    this.machineSelectedVersionGroup = defaultVersion;
+    this.levelUpSelectedVersionGroup = defaultVersion;
+    this.tutorSelectedVersionGroup = defaultVersion;
+    this.eggSelectedVersionGroup = defaultVersion;
 
     this.filterMovesByLevel();
     this.filterMovesByMachine();
@@ -273,6 +274,11 @@ export class PokemonMovesComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     const machineMoves = this.movesWithTypes
+      // A move can have a machine in a game where this Pokémon does not learn it that way.
+      .filter(moveWithTypes => moveWithTypes.move.version_group_details.some(detail =>
+        detail.move_learn_method.name === 'machine' &&
+        detail.version_group.name === this.machineSelectedVersionGroup
+      ))
       .map(moveWithTypes => {
         const machineDetails: ExtendedMachineDetail[] = moveWithTypes.move.detailMove.machines.filter((machine) =>
           machine.version_group.name === this.machineSelectedVersionGroup
@@ -295,6 +301,12 @@ export class PokemonMovesComponent implements OnInit, OnDestroy, OnChanges {
         return null;
       })
       .filter(moveWithDetails => moveWithDetails !== null) as FilteredByMachine[];
+
+    // forkJoin never emits for an empty list: Legends: Arceus has no machines.
+    if (machineMoves.length === 0) {
+      this.filteredMovesByMachine = [];
+      return;
+    }
 
     const machineDetailObservables = machineMoves.map(move =>
       this.pokeApiService.getMachineMoveByUrl(move.machineDetail.machine.url).pipe(

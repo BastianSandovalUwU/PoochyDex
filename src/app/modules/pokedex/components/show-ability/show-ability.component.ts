@@ -35,6 +35,8 @@ export class ShowAbilityComponent implements OnInit {
   ability: PokemonAbility;
   abilityDescription: FlavorTextEntry[];
   flavorTextsByGame: Map<string, FlavorTextEntry[]> = new Map();
+  /** Flavor texts ready to render; computed once so the template keeps stable row identities. */
+  flavorTexts: Array<{ flavor_text: string; version: string }> = [];
   pokemonDataMap: Map<string, Pokemon> = new Map();
   abilityPokemonNames: string[] = [];
 
@@ -122,8 +124,11 @@ export class ShowAbilityComponent implements OnInit {
       }
       this.flavorTextsByGame.get(versionGroupName)!.push(entry);
     });
+
+    this.flavorTexts = this.getFlavorTextsByGame();
   }
 
+  /** From the oldest game to the most recent one: the order of PokéAPI, like in the Pokédex entries. */
   getFlavorTextsByGame(): Array<{ flavor_text: string; version: string }> {
     const result: Array<{ flavor_text: string; version: string }> = [];
     this.flavorTextsByGame.forEach((entries, versionGroup) => {
@@ -134,7 +139,7 @@ export class ShowAbilityComponent implements OnInit {
         });
       });
     });
-    return result.sort((a, b) => b.version.localeCompare(a.version));
+    return result;
   }
 
   getFlavorText(entry: FlavorTextEntry): string {

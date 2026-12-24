@@ -81,13 +81,13 @@
                       }
                     </div>
                     <div class="grid grid-cols-3 col-span-3">
-                      <div class="relative col-span-2 rounded-md px-2 text-white text-center border border-black flex justify-center items-center" [ngClass]="getGameVersionColor(detail.version_group.name)">
+                      <div class="relative col-span-2 rounded-md pl-10 text-white text-center border border-black flex justify-center items-center" [ngClass]="[getGameVersionColor(detail.version_group.name), getGameIconGame(detail.version_group.name)[1] ? 'pr-10' : 'pr-2']">
                         @if (getGameIconGame(detail.version_group.name)[0]) {
                           <img class="absolute left-0 top-1/2 transform -translate-y-1/2 w-8 ml-2"
                             [src]="'./assets/pokemon-version-icon-sprite/' + getGameIconGame(detail.version_group.name)[0] + '.png'" alt="Game Icon">
                           }
                           <span class="hover:text-blue-500 cursor-pointer text-md">
-                            {{ getGameName(detail.version_group.name) |replaceDash |titlecase }}
+                            {{ getGameName(detail.version_group.name) }}
                           </span>
                           @if (getGameIconGame(detail.version_group.name)[1]) {
                             <img class="absolute right-0 top-1/2 transform -translate-y-1/2 w-8 mr-2"
@@ -203,7 +203,7 @@
                 <div class="move-detail">
                   <span class="move-label">{{ language === 'es' ? 'Juego': 'Game' }}</span>
                   <span class="game-version rounded-md px-2 text-white text-center border border-black" [ngClass]="getGameVersionColor(getVersionGroupName(pokeMove))">
-                    {{ getGameName(getVersionGroupName(pokeMove)) | replaceDash | titlecase}}
+                    {{ getGameName(getVersionGroupName(pokeMove)) }}
                   </span>
                 </div>
                 <div class="move-detail">

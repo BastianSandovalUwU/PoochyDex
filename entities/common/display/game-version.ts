@@ -51,8 +51,9 @@ export enum GameName {
   LETS_GO_PIKACHU_LETS_GO_EEVEE = 'lets-go-pikachu-lets-go-eevee',
   SWORD_SHIELD = 'sword-shield',
   SCARLET_VIOLET = 'scarlet-violet',
-  BRILLIANT_DIAMOND_AND_SHINING_PEARL = 'brilliant-diamond-and-shining-pearl',
+  BRILLIANT_DIAMOND_AND_SHINING_PEARL = 'brilliant-diamond-shining-pearl',
   LEGENDS_ARCEUS = 'legends-arceus',
+  LEGENDS_ZA = 'legends-za',
   CHAMPIONS = 'champions'
 }
 
@@ -93,7 +94,7 @@ export const GAME_NAME_TRANSLATIONS: Record<GameName, string> = {
   [GameName.BRILLIANT_DIAMOND]: 'Diamante Brillante',
   [GameName.SHINING_PEARL]: 'Perla Reluciente',
   [GameName.SCARLET]: 'Escarlata',
-  [GameName.VIOLET]: 'Purpura',
+  [GameName.VIOLET]: 'Púrpura',
   [GameName.RED_BLUE]: 'Rojo - Azul',
   [GameName.GOLD_SILVER]: 'Oro - Plata',
   [GameName.RUBY_SAPPHIRE]: 'Rubí - Zafiro',
@@ -108,10 +109,17 @@ export const GAME_NAME_TRANSLATIONS: Record<GameName, string> = {
   [GameName.ULTRA_SUN_ULTRA_MOON]: 'Ultrasol - Ultraluna',
   [GameName.LETS_GO_PIKACHU_LETS_GO_EEVEE]: "Let's Go, Pikachu! - Let's Go, Eevee!",
   [GameName.SWORD_SHIELD]: 'Espada - Escudo',
-  [GameName.SCARLET_VIOLET]: 'Escarlata - Purpura',
+  [GameName.SCARLET_VIOLET]: 'Escarlata - Púrpura',
   [GameName.BRILLIANT_DIAMOND_AND_SHINING_PEARL]: 'Diamante B. - Perla R.',
-  [GameName.LEGENDS_ARCEUS]: 'Legendas Arceus',
+  [GameName.LEGENDS_ARCEUS]: 'Leyendas: Arceus',
+  [GameName.LEGENDS_ZA]: 'Leyendas: Z-A',
   [GameName.CHAMPIONS]: 'Campeones'
+};
+
+/** English names that cannot be built from the PokéAPI slug. */
+const GAME_NAME_ENGLISH_EXCEPTIONS: Partial<Record<GameName, string>> = {
+  [GameName.LEGENDS_ARCEUS]: 'Legends: Arceus',
+  [GameName.LEGENDS_ZA]: 'Legends: Z-A'
 };
 
 export const GAME_ICON_MAP: Record<GameName, string[]> = {
@@ -148,8 +156,8 @@ export const GAME_ICON_MAP: Record<GameName, string[]> = {
   [GameName.LETS_GO_EEVEE]: ['lets-go-eevee'],
   [GameName.SWORD]: ['sword'],
   [GameName.SHIELD]: ['shield'],
-  [GameName.BRILLIANT_DIAMOND]: ['brilliant-diamond'],
-  [GameName.SHINING_PEARL]: ['shining-pearl'],
+  [GameName.BRILLIANT_DIAMOND]: ['diamond'],
+  [GameName.SHINING_PEARL]: ['pearl'],
   [GameName.SCARLET]: ['scarlet'],
   [GameName.VIOLET]: ['violet'],
   [GameName.RED_BLUE]: ['red', 'blue'],
@@ -169,15 +177,26 @@ export const GAME_ICON_MAP: Record<GameName, string[]> = {
   [GameName.SCARLET_VIOLET]: ['scarlet', 'violet'],
   [GameName.BRILLIANT_DIAMOND_AND_SHINING_PEARL]: ['diamond', 'pearl'],
   [GameName.LEGENDS_ARCEUS]: ['legends-arceus'],
+  [GameName.LEGENDS_ZA]: ['legends-za'],
   [GameName.CHAMPIONS]: ['champions']
 };
 
 export function getGameName(gameName: string, language: string): string {
-  if (language === 'es') {
-    const normalizedName = gameName.toLowerCase() as GameName;
-    return GAME_NAME_TRANSLATIONS[normalizedName] || '';
+  const normalizedName = gameName.toLowerCase() as GameName;
+  const names = language === 'es' ? GAME_NAME_TRANSLATIONS : GAME_NAME_ENGLISH_EXCEPTIONS;
+  return names[normalizedName] ?? formatGameSlug(gameName);
+}
+
+/** 'omega-ruby' -> 'Omega Ruby'. Anything that is not a slug is already a readable name. */
+function formatGameSlug(gameName: string): string {
+  const isSlug = /^[a-z0-9-]+$/.test(gameName);
+  if (!isSlug) {
+    return gameName;
   }
-  return gameName;
+  return gameName
+    .split('-')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
 }
 
 export function getGameIconGame(gameName: string): string[] {
@@ -218,8 +237,8 @@ export const GAME_VERSION_COLOR_CLASSES: Partial<Record<GameName, string>> & Rec
   [GameName.LETS_GO_EEVEE]: 'bg-pokemon-letsGo-eevee text-black',
   [GameName.SWORD]: 'bg-pokemon-sword',
   [GameName.SHIELD]: 'bg-pokemon-shield',
-  [GameName.BRILLIANT_DIAMOND]: 'bg-pokemon-brilliant-diamond',
-  [GameName.SHINING_PEARL]: 'bg-pokemon-shining-pearl',
+  [GameName.BRILLIANT_DIAMOND]: 'bg-pokemon-brilliant-diamond text-black',
+  [GameName.SHINING_PEARL]: 'bg-pokemon-shining-pearl text-black',
   [GameName.SCARLET]: 'bg-pokemon-scarlet',
   [GameName.VIOLET]: 'bg-pokemon-violet',
   [GameName.RED_BLUE]: 'bg-pokemon-red',
@@ -238,7 +257,8 @@ export const GAME_VERSION_COLOR_CLASSES: Partial<Record<GameName, string>> & Rec
   [GameName.SWORD_SHIELD]: 'bg-pokemon-sword',
   [GameName.SCARLET_VIOLET]: 'bg-pokemon-scarlet',
   [GameName.BRILLIANT_DIAMOND_AND_SHINING_PEARL]: 'bg-pokemon-brilliant-diamond text-black',
-  [GameName.LEGENDS_ARCEUS]: 'bg-white text-black',
+  [GameName.LEGENDS_ARCEUS]: 'bg-pokemon-legends-arceus',
+  [GameName.LEGENDS_ZA]: 'bg-pokemon-legends-za',
   [GameName.CHAMPIONS]: 'bg-pokemon-champions text-black'
 };
 
