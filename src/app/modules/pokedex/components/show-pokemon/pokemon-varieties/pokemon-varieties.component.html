@@ -12,35 +12,14 @@
         <mat-icon>{{ filtersVisible ? 'expand_less' : 'expand_more' }}</mat-icon>
       </app-ui-button>
     </div>
-    <div [@toggleFilters]="filtersVisible ? 'visible' : 'hidden'" class="flex flex-wrap justify-center space-x-8 evolution-container" >
+    <div [@toggleFilters]="filtersVisible ? 'visible' : 'hidden'" class="flex flex-wrap justify-center gap-4 mt-2">
       @for (variety of pokemonVarieties; track trackByVariety($index, variety)) {
-        <div class="flex flex-col items-center evolution-step">
-          <p
-            class="cursor-pointer hover:text-blue-500 dark:text-white"
-            tabindex="0"
-            role="link"
-            (click)="goToPokemonPage(variety.name)"
-            (keydown)="onVarietyLinkKeydown($event, variety.name)">
-            {{ variety.name |translatePokemonName |replaceDash | titlecase }}
-          </p>
-          <div class="relative w-20 sm:w-48 aspect-square overflow-hidden">
-            <app-ui-skeleton
-              [loading]="!variety.sprite || !isImageLoaded(variety.sprite)"
-            extraClasses="z-10"></app-ui-skeleton>
-            @if (variety.sprite) {
-              <img
-                class="relative z-0 w-20 sm:w-48 cursor-pointer hover:opacity-80 evolution-image transition-opacity duration-300"
-                [class.opacity-0]="!isImageLoaded(variety.sprite)"
-                [class.opacity-100]="isImageLoaded(variety.sprite)"
-                tabindex="0"
-                role="link"
-                (click)="goToPokemonPage(variety.name)"
-                (keydown)="onVarietyLinkKeydown($event, variety.name)"
-                (load)="markImageLoaded(variety.sprite)"
-                (error)="markImageLoaded(variety.sprite)"
-                [src]="variety.sprite">
-            }
-          </div>
+        <div class="relative w-32 sm:w-44 h-48">
+          @if (variety.pokemon) {
+            <app-pokemon-card [pokemon]="variety.pokemon" [language]="language"></app-pokemon-card>
+          } @else {
+            <app-ui-skeleton [loading]="true"></app-ui-skeleton>
+          }
         </div>
       }
     </div>

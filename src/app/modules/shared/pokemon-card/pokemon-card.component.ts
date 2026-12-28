@@ -2,6 +2,9 @@ import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core
 import { HelperService } from '../services/helper.service';
 import { Pokemon } from '../../../../../entities/poochydex-api/pokemon.type';
 
+/** Longer names use a smaller text, so that two lines fit above the types. */
+const LONG_NAME_LENGTH = 12;
+
 @Component({
     selector: 'app-pokemon-card',
     templateUrl: './pokemon-card.component.html',
@@ -22,6 +25,10 @@ export class PokemonCardComponent {
 
   addZerosToNumber(number: number): string {
     return this.helperService.addZerosToNumber(number);
+  }
+
+  hasLongName(): boolean {
+    return this.pokemon.name.length > LONG_NAME_LENGTH;
   }
 
   getPokemonRouterLink(): string[] {

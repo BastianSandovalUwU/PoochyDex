@@ -1,9 +1,13 @@
 import { Injectable, inject } from '@angular/core';
-import { combineLatest, Observable, catchError, map, of, shareReplay } from 'rxjs';
+import { combineLatest, Observable, catchError, map, of, shareReplay, switchMap } from 'rxjs';
 import { PoochyDexApiService } from 'app/modules/poochyDexApi/services/poochy-dex-api.service';
 import { Pokemon, PokemonForm } from '../../../../../entities/poochydex-api/pokemon.type';
+import { Pokemon as PokeApiPokemon } from '../../../../../entities/pokemon.entity';
+import { PokeApiService } from './poke-api.service';
 import { PokemonSpriteOption } from '../../../../../entities/poochydex-api/pokemon-sprite-option';
 import { getCorrectPokemonName } from '../../../../../entities/common/enum';
+
+const SPRITE_PLACEHOLDER = 'https://i.imgur.com/uKx7iOF.png';
 
 /**
  * Data from the custom Node API: national list, forms, and sprite URLs for the UI.
@@ -13,6 +17,7 @@ import { getCorrectPokemonName } from '../../../../../entities/common/enum';
 })
 export class CustomPokemonCatalogService {
   private poochyDexApiService = inject(PoochyDexApiService);
+  private pokeApiService = inject(PokeApiService);
 
 
   allPokemon: Pokemon[] = [];
@@ -56,7 +61,7 @@ export class CustomPokemonCatalogService {
    * forms: they are in another table.
    */
   getPokemonSpriteImg(pokemonName: string, option: PokemonSpriteOption): Observable<string> {
-    const placeholder = 'https://i.imgur.com/uKx7iOF.png';
+    const placeholder = SPRITE_PLACEHOLDER;
 
     return this.catalogReady$.pipe(
       map(() => {
@@ -82,6 +87,45 @@ export class CustomPokemonCatalogService {
       }),
       catchError(() => of(placeholder))
     );
+  }
+
+  /**
+   * Data for `app-pokemon-card`, under the name it was asked for. The forms that the custom API
+   * does not have (Rotom Wash, Pikachu with a cap...) or has without pictures take their types and sprite from PokéAPI.
+   */
+  getPokemonForCard(pokemonName: string, pokedexNumber: number): Observable<Pokemon> {
+    return this.catalogReady$.pipe(
+      map(() => this.findByName(pokemonName)),
+      catchError(() => of(undefined)),
+      switchMap(pokemon => pokemon?.sprites?.iconUrl || pokemon?.sprites?.homeUrl
+        ? of(this.withCardIcon(pokemon, pokemonName))
+        : this.pokeApiService.getPokemonByName(pokemonName).pipe(
+          map(pokeApiPokemon => this.createCardPokemon(pokemonName, pokedexNumber, pokeApiPokemon)),
+          catchError(() => of(this.createCardPokemon(pokemonName, pokedexNumber)))
+        ))
+    );
+  }
+
+  private withCardIcon(pokemon: Pokemon, name: string): Pokemon {
+    const { iconUrl, homeUrl } = pokemon.sprites;
+    return { ...pokemon, name, sprites: { ...pokemon.sprites, iconUrl: iconUrl || homeUrl } };
+  }
+
+  private createCardPokemon(name: string, pokedexNumber: number, pokeApiPokemon?: PokeApiPokemon): Pokemon {
+    const [type = '', type2] = (pokeApiPokemon?.types ?? [])
+      .map(({ type: { name: typeName } }) => typeName.charAt(0).toUpperCase() + typeName.slice(1));
+    return {
+      number: pokedexNumber,
+      name,
+      type,
+      type2,
+      generationId: 0,
+      sprites: {
+        homeUrl: '',
+        homeShinyUrl: '',
+        iconUrl: pokeApiPokemon?.sprites?.front_default || SPRITE_PLACEHOLDER
+      }
+    };
   }
 
   /**

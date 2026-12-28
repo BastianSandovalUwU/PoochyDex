@@ -1,4 +1,4 @@
-<div class="sm:hover:opacity-80 cursor-pointer sm:hover:scale-105 transition-all duration-300" [routerLink]="getPokemonRouterLink()">
+<div #card class="sm:hover:opacity-80 cursor-pointer sm:hover:scale-105 transition-all duration-300" role="link" tabindex="0" [routerLink]="getPokemonRouterLink()" (keydown.enter)="card.click()">
   <div class="pokemon-card bg-white rounded-lg w-full max-w-[180px] h-48 relative overflow-hidden shadow-lg mx-auto">
     <div class="absolute top-0 left-0 w-full h-1/2 bg-red-500"></div>
 
@@ -14,7 +14,7 @@
           width="96" height="96" loading="lazy" decoding="async"
           >
       </div>
-      <h1 class="text-black text-xl"
+      <h1 class="text-black text-center" [ngClass]="hasLongName() ? 'text-base !leading-4' : 'text-xl'"
       >{{ pokemon.name |translatePokemonName |replaceDash | titlecase }}</h1>
     </div>
 

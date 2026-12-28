@@ -114,6 +114,10 @@ export class HelperService {
     return this.customPokemonCatalog.getPokemonSpriteImg(pokemonName, option);
   }
 
+  getPokemonForCard(pokemonName: string, pokedexNumber: number): Observable<Pokemon> {
+    return this.customPokemonCatalog.getPokemonForCard(pokemonName, pokedexNumber);
+  }
+
   getPokemonArtwork(pokemonName: string): { homeShinyUrl?: string; sugimoriArt?: string; globalLinkArt?: string } {
     return this.customPokemonCatalog.getPokemonArtwork(pokemonName);
   }

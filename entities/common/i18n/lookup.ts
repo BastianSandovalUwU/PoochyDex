@@ -3,6 +3,11 @@
  * Spanish maps live in `ui-string-maps.ts`; domain enums stay under `display/`.
  */
 
+export interface LocalizedText {
+  en: string;
+  es: string;
+}
+
 export function translateWithEsMap(
   language: string,
   value: string,

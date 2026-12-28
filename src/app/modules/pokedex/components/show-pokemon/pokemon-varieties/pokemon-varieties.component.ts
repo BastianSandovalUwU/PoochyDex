@@ -1,15 +1,13 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, inject } from '@angular/core';
 import { PokemonSpecie } from '../../../../../../../entities/pokemon-specie.entity';
 import { HelperService } from 'app/modules/shared/services/helper.service';
-import { Router } from '@angular/router';
-import { PokeApiService } from 'app/modules/shared/services/poke-api.service';
-import { PokemonSpriteOption } from '../../../../../../../entities/poochydex-api/pokemon-sprite-option';
+import { Pokemon } from '../../../../../../../entities/poochydex-api/pokemon.type';
 import { toggleSectionCollapseAnimations } from 'app/modules/shared/animations/toggle-section-collapse.animation';
 import { Subject, takeUntil } from 'rxjs';
 
 interface VarietyView {
-  sprite: string;
   name: string;
+  pokemon?: Pokemon;
 }
 
 @Component({
@@ -22,8 +20,6 @@ interface VarietyView {
 })
 export class PokemonVarietiesComponent implements OnInit, OnChanges, OnDestroy {
   private helperService = inject(HelperService);
-  private pokeApiService = inject(PokeApiService);
-  private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
 
   @Input() language: string = 'es';
@@ -33,7 +29,6 @@ export class PokemonVarietiesComponent implements OnInit, OnChanges, OnDestroy {
   pokemonVarieties: VarietyView[];
   pokemonId: string;
   filtersVisible = true;
-  loadedSprites = new Set<string>();
   private destroy$ = new Subject<void>();
 
   ngOnInit() {
@@ -57,30 +52,21 @@ export class PokemonVarietiesComponent implements OnInit, OnChanges, OnDestroy {
     this.filtersVisible = !this.filtersVisible;
   }
 
-  isImageLoaded(url: string): boolean { return this.loadedSprites.has(url); }
-  markImageLoaded(url: string): void { this.loadedSprites.add(url); }
-
   trackByVariety(_index: number, variety: VarietyView): string {
     return variety.name;
   }
 
   getVarietiesInfo() {
-    this.loadedSprites.clear();
-    const pokemonVarieties: VarietyView[] = [];
-    for (let i = 0; i < this.pokemonSpecie.varieties.length; i++) {
-      const pokeInfo: VarietyView = {
-        sprite: '',
-        name: this.pokemonSpecie.varieties[i].pokemon.name
-      }
-      pokemonVarieties.push(pokeInfo);
-      this.helperService.getPokemonSpriteImg(this.pokemonSpecie.varieties[i].pokemon.name, PokemonSpriteOption.Home)
+    this.pokemonVarieties = this.pokemonSpecie.varieties.map(({ pokemon: { name } }) => {
+      const variety: VarietyView = { name };
+      this.helperService.getPokemonForCard(name, this.pokemonSpecie.id)
         .pipe(takeUntil(this.destroy$))
-        .subscribe(sprite => {
-          pokeInfo.sprite = sprite;
+        .subscribe(pokemon => {
+          variety.pokemon = pokemon;
           this.cdr.markForCheck();
         });
-    }
-    this.pokemonVarieties = pokemonVarieties;
+      return variety;
+    });
   }
 
   getPokemonColor() {
@@ -90,17 +76,4 @@ export class PokemonVarietiesComponent implements OnInit, OnChanges, OnDestroy {
       this.backgroundColor = '';
     }
   }
-
-  goToPokemonPage(pokemonName: string) {
-    this.router.navigate(['/pokedex/show-pokemon/', pokemonName]);
-  }
-
-  onVarietyLinkKeydown(event: KeyboardEvent, pokemonName: string): void {
-    if (event.key !== 'Enter' && event.code !== 'Space') {
-      return;
-    }
-    event.preventDefault();
-    this.goToPokemonPage(pokemonName);
-  }
-
 }

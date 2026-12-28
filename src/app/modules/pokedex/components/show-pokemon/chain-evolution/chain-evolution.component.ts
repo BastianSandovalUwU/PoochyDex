@@ -2,12 +2,18 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnChanges
 import { PokemonSpecie } from '../../../../../../../entities/pokemon-specie.entity';
 import { PokeApiService } from 'app/modules/shared/services/poke-api.service';
 import { Chain, EvolutionChain } from '../../../../../../../entities/evolution-chain.entity';
-import { Router } from '@angular/router';
 import { HelperService } from 'app/modules/shared/services/helper.service';
 import { toggleSectionCollapseAnimations } from 'app/modules/shared/animations/toggle-section-collapse.animation';
 import { ErrorMessageService } from 'app/services/error-message.service';
-import { PokemonSpriteOption } from '../../../../../../../entities/poochydex-api/pokemon-sprite-option';
+import { describeEvolution } from 'app/modules/shared/utils/evolution.utils';
 import { Subject, takeUntil } from 'rxjs';
+
+/** The ring is narrower than tall: the cards must fit in the panel without touching each other. */
+const RING_HORIZONTAL_RADIUS = 345;
+const RING_VERTICAL_RADIUS = 400;
+const RING_ARROW_RADIUS = 170;
+/** With fewer evolutions the ring is mostly empty: only Eevee has it. */
+const RING_MIN_EVOLUTIONS = 4;
 
 @Component({
     selector: 'app-chain-evolution',
@@ -20,7 +26,6 @@ import { Subject, takeUntil } from 'rxjs';
 export class ChainEvolutionComponent implements OnInit, OnChanges, OnDestroy {
   private pokeApiService = inject(PokeApiService);
   private helperService = inject(HelperService);
-  private router = inject(Router);
   private errorMessageService = inject(ErrorMessageService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -30,7 +35,6 @@ export class ChainEvolutionComponent implements OnInit, OnChanges, OnDestroy {
   evolutionChain: EvolutionChain;
   backgroundColor: string = '';
   filtersVisible = true;
-  loadedSprites = new Set<string>();
   private destroy$ = new Subject<void>();
 
   ngOnInit() {
@@ -54,15 +58,34 @@ export class ChainEvolutionComponent implements OnInit, OnChanges, OnDestroy {
     this.filtersVisible = !this.filtersVisible;
   }
 
-  isImageLoaded(url: string): boolean { return this.loadedSprites.has(url); }
-  markImageLoaded(url: string): void { this.loadedSprites.add(url); }
-
   trackByStage(_index: number, stage: Chain): string {
     return stage.species.name;
   }
 
+  hasRing(): boolean {
+    return this.evolutionChain.chain.evolves_to.length >= RING_MIN_EVOLUTIONS;
+  }
+
+  describeEvolution(stage: Chain): string {
+    return describeEvolution(stage.evolution_details, this.language);
+  }
+
+  getRingPosition(index: number): string {
+    const angle = this.getRingAngle(index);
+    const horizontalOffset = Math.round(Math.cos(angle) * RING_HORIZONTAL_RADIUS);
+    const verticalOffset = Math.round(Math.sin(angle) * RING_VERTICAL_RADIUS);
+    return `translate(${horizontalOffset}px, ${verticalOffset}px)`;
+  }
+
+  getRingArrowPosition(index: number): string {
+    return `rotate(${this.getRingAngle(index)}rad) translate(${RING_ARROW_RADIUS}px)`;
+  }
+
+  private getRingAngle(index: number): number {
+    return (index * 2 * Math.PI) / this.evolutionChain.chain.evolves_to.length;
+  }
+
   getEvolutionChain() {
-    this.loadedSprites.clear();
     this.pokeApiService.getEvolutionChainByUrl(this.pokemonSpecie.evolution_chain.url)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -77,38 +100,25 @@ export class ChainEvolutionComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   populateEvolutionChainDetails(evolution: EvolutionChain) {
-    this.helperService.getPokemonSpriteImg(evolution.chain.species.name, PokemonSpriteOption.Home)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(sprite => {
-        evolution.chain.imageName = sprite;
-        this.cdr.markForCheck();
-      });
-
-    if(evolution.chain.evolves_to && evolution.chain.evolves_to.length > 0) {
-      evolution.chain.evolves_to.forEach((evolvesTo) => {
-        this.helperService.getPokemonSpriteImg(evolvesTo.species.name, PokemonSpriteOption.Home)
-          .pipe(takeUntil(this.destroy$))
-          .subscribe(sprite2 => {
-            evolvesTo.imageName = sprite2;
-            this.cdr.markForCheck();
-          });
-
-        if(evolvesTo.evolves_to && evolvesTo.evolves_to.length > 0) {
-            evolvesTo.evolves_to.forEach((evolvesTo2) => {
-              this.helperService.getPokemonSpriteImg(evolvesTo2.species.name, PokemonSpriteOption.Home)
-                .pipe(takeUntil(this.destroy$))
-                .subscribe(sprite3 => {
-                  evolvesTo2.imageName = sprite3;
-                  this.cdr.markForCheck();
-                });
-          })
-        }
-
-      });
-    }
-
+    this.loadMemberCards(evolution.chain);
     this.evolutionChain = evolution;
     this.cdr.markForCheck();
+  }
+
+  private loadMemberCards(member: Chain): void {
+    const { name, url } = member.species;
+    this.helperService.getPokemonForCard(name, this.getSpeciesNumber(url))
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(pokemon => {
+        member.pokemon = pokemon;
+        this.cdr.markForCheck();
+      });
+    member.evolves_to?.forEach(evolution => this.loadMemberCards(evolution));
+  }
+
+  /** Species URLs end with their number: `.../pokemon-species/52/`. */
+  private getSpeciesNumber(speciesUrl: string): number {
+    return Number(speciesUrl.split('/').filter(Boolean).pop());
   }
 
   getPokemonColor() {
@@ -118,17 +128,4 @@ export class ChainEvolutionComponent implements OnInit, OnChanges, OnDestroy {
       this.backgroundColor = '';
     }
   }
-
-  goToPokemonPage(pokemonName: string) {
-    this.router.navigate(['/pokedex/show-pokemon/', pokemonName]);
-  }
-
-  onNavigateKeydown(event: KeyboardEvent, pokemonName: string): void {
-    if (event.key !== 'Enter' && event.code !== 'Space') {
-      return;
-    }
-    event.preventDefault();
-    this.goToPokemonPage(pokemonName);
-  }
-
 }
