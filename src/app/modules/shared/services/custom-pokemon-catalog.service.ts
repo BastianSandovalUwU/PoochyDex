@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { combineLatest, Observable, catchError, map, of, shareReplay } from 'rxjs';
 import { PoochyDexApiService } from 'app/modules/poochyDexApi/services/poochy-dex-api.service';
-import { Pokemon, PokemonForm, PokemonResponse } from '../../../../../entities/poochydex-api/pokemon.type';
+import { Pokemon, PokemonForm } from '../../../../../entities/poochydex-api/pokemon.type';
 import { PokemonSpriteOption } from '../../../../../entities/poochydex-api/pokemon-sprite-option';
 import { getCorrectPokemonName } from '../../../../../entities/common/enum';
 
@@ -17,9 +17,6 @@ export class CustomPokemonCatalogService {
 
   allPokemon: Pokemon[] = [];
   allPokemonForms: PokemonForm[] = [];
-
-  /** Caches in-flight/completed `getPokemonByName` requests so concurrent sprite lookups for the same Pokémon share one HTTP call. */
-  private pokemonByNameCache = new Map<string, Observable<PokemonResponse>>();
 
   /**
    * Emits once both the Pokémon list and the forms list have loaded, so callers loading
@@ -48,22 +45,22 @@ export class CustomPokemonCatalogService {
     this.catalogReady$.subscribe();
   }
 
-  private getPokemonByNameCached(name: string): Observable<PokemonResponse> {
-    let request = this.pokemonByNameCache.get(name);
-    if (!request) {
-      request = this.poochyDexApiService.getPokemonByName(name).pipe(shareReplay(1));
-      this.pokemonByNameCache.set(name, request);
-    }
-    return request;
+  private findByName(pokemonName: string): Pokemon | PokemonForm | undefined {
+    const name = getCorrectPokemonName(pokemonName);
+    return this.allPokemon.find(pokemon => pokemon.name === name)
+      ?? this.allPokemonForms.find(form => form.name === name);
   }
 
+  /**
+   * Looks in the loaded lists because `/api/pokemon/name/{name}` does not know the alternate
+   * forms: they are in another table.
+   */
   getPokemonSpriteImg(pokemonName: string, option: PokemonSpriteOption): Observable<string> {
-    const name = getCorrectPokemonName(pokemonName);
     const placeholder = 'https://i.imgur.com/uKx7iOF.png';
 
-    return this.getPokemonByNameCached(name).pipe(
-      map((response) => {
-        const pokemon = response.data;
+    return this.catalogReady$.pipe(
+      map(() => {
+        const pokemon = this.findByName(pokemonName);
         if (!pokemon || !pokemon.sprites) {
           return placeholder;
         }
@@ -93,10 +90,7 @@ export class CustomPokemonCatalogService {
    * Prefer `getPokemonArtwork$` when the catalog may still be in flight (e.g. deep link).
    */
   getPokemonArtwork(pokemonName: string): { homeShinyUrl?: string; sugimoriArt?: string; globalLinkArt?: string } {
-    const name = getCorrectPokemonName(pokemonName);
-    const combined: (Pokemon | PokemonForm)[] = [...this.allPokemon, ...this.allPokemonForms];
-
-    const pokemon = combined.find(f => f.name === name);
+    const pokemon = this.findByName(pokemonName);
 
     if (!pokemon || !pokemon.sprites) {
       return {};
