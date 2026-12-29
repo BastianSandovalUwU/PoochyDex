@@ -49,33 +49,13 @@
         <app-ui-skeleton [loading]="!displayedImageLoaded" extraClasses="z-20">
         </app-ui-skeleton>
 
-        @if (selectedImageType === PokemonSpriteOption.Home) {
-          @if (!showShiny && pokemonSprite) {
-            <img
-              class="relative z-0 mx-auto h-full w-full max-h-full max-w-full cursor-pointer object-contain transition-opacity duration-300"
-              [class.z-10]="displayedImageLoaded" [class.opacity-0]="!displayedImageLoaded"
-              [class.opacity-100]="displayedImageLoaded" tabindex="0" role="img" alt="" (load)="onMainSpriteLoad()"
-              (error)="onMainSpriteError()" (click)="setShowShiny(true)" (keydown.enter)="setShowShiny(true)"
-              (keydown.space)="$event.preventDefault(); setShowShiny(true)" [src]="pokemonSprite">
-          }
-          @if (showShiny && pokemonSpriteShiny) {
-            <img
-              class="relative z-0 mx-auto h-full w-full max-h-full max-w-full cursor-pointer object-contain transition-opacity duration-300"
-              [class.z-10]="displayedImageLoaded" [class.opacity-0]="!displayedImageLoaded"
-              [class.opacity-100]="displayedImageLoaded" tabindex="0" role="img" alt="" (load)="onMainSpriteLoad()"
-              (error)="onMainSpriteError()" (click)="setShowShiny(false)" (keydown.enter)="setShowShiny(false)"
-              (keydown.space)="$event.preventDefault(); setShowShiny(false)" [src]="pokemonSpriteShiny">
-          }
-        } @else {
-          @if (mainSprite) {
-            <img
-              class="relative z-0 mx-auto h-full w-full max-h-full max-w-full object-contain transition-opacity duration-300"
-              [class.z-10]="displayedImageLoaded" [class.opacity-0]="!displayedImageLoaded"
-              [class.opacity-100]="displayedImageLoaded" role="img" alt="" (load)="onMainSpriteLoad()"
-              (error)="onMainSpriteError()" [src]="mainSprite">
-          }
+        @if (mainSprite) {
+          <img
+            class="relative z-0 mx-auto h-full w-full max-h-full max-w-full object-contain transition-opacity duration-300"
+            [class.z-10]="displayedImageLoaded" [class.opacity-0]="!displayedImageLoaded"
+            [class.opacity-100]="displayedImageLoaded" role="img" alt="" (load)="onMainSpriteLoad()"
+            (error)="onMainSpriteError()" [src]="mainSprite">
         }
-
       </div>
     </div>
   </div>

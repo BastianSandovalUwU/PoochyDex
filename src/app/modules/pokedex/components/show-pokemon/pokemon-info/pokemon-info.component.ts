@@ -37,7 +37,6 @@ export class PokemonInfoComponent implements OnChanges, OnDestroy {
 
   backgroundColor: string = '';
   pokemontypes: { language: string, typeName: string }[] = [];
-  showShiny: boolean = false;
   pokemonNameRomaji: Name;
   pokemonNameHirgana: Name;
 
@@ -50,7 +49,7 @@ export class PokemonInfoComponent implements OnChanges, OnDestroy {
 
   displayedImageLoaded = false;
 
-  /** Image shown by the alt-art template, recomputed when sprite/selection changes. */
+  /** Image shown on screen, recomputed when sprite/selection changes. */
   mainSprite: string = '';
   generationName: string = '';
   genderRateMale: number = 0;
@@ -113,7 +112,6 @@ export class PokemonInfoComponent implements OnChanges, OnDestroy {
       this.hasGlobalLinkArt = !!artwork.globalLinkArt;
       this.hasHomeShiny = !!artwork.homeShinyUrl;
       this.selectedImageType = this.resolveInitialSpriteType(artwork);
-      this.showShiny = false;
       this.updateMainSprite();
       this.cdr.markForCheck();
     });
@@ -137,7 +135,7 @@ export class PokemonInfoComponent implements OnChanges, OnDestroy {
     this.genusForLanguage = this.pokemonSpecie.genera.find(g => g.language.name === this.language)?.genus || '';
   }
 
-  /** Recomputes the sprite shown by the alt-art template based on the active selection. */
+  /** Recomputes the image shown on screen based on the active selection. */
   private updateMainSprite(): void {
     this.mainSprite = this.getMainSprite();
   }
@@ -150,10 +148,7 @@ export class PokemonInfoComponent implements OnChanges, OnDestroy {
     return abilityGroup.ability.ability.name;
   }
 
-  /**
-   * Devuelve la imagen principal según el tipo seleccionado.
-   * Para "home" se usa la lógica existente, para el resto se prioriza el art disponible.
-   */
+  /** Image of the selected type, or the Home one when there is none of that type. */
   getMainSprite(): string {
     switch (this.selectedImageType) {
       case PokemonSpriteOption.SugimoriArt:
@@ -208,14 +203,6 @@ export class PokemonInfoComponent implements OnChanges, OnDestroy {
 
   selectImageType(type: PokemonSpriteOption): void {
     this.selectedImageType = type;
-    this.showShiny = false;
-    this.displayedImageLoaded = false;
-    this.updateMainSprite();
-    this.scheduleSpriteDecodeSync();
-  }
-
-  setShowShiny(value: boolean): void {
-    this.showShiny = value;
     this.displayedImageLoaded = false;
     this.updateMainSprite();
     this.scheduleSpriteDecodeSync();
