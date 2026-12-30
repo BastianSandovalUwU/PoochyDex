@@ -60,8 +60,8 @@ export class CustomPokemonCatalogService {
   }
 
   /**
-   * The Pokémon of the custom API or, when it does not have it or has it without pictures
-   * (Rotom Wash, Zygarde Complete...), one with the types and pictures of PokéAPI.
+   * The Pokémon of the custom API. When it does not have it (Zygarde Complete...), or has it
+   * without Home model and icon, PokéAPI gives what is missing.
    */
   private findWithPictures$(pokemonName: string): Observable<Pokemon | undefined> {
     return this.catalogReady$.pipe(
@@ -69,8 +69,16 @@ export class CustomPokemonCatalogService {
       catchError(() => of(undefined)),
       switchMap(pokemon => pokemon?.sprites?.iconUrl || pokemon?.sprites?.homeUrl
         ? of(pokemon)
-        : this.getPokeApiForm$(pokemonName))
+        : this.getPokeApiForm$(pokemonName).pipe(map(form => this.addMissingData(pokemon, form))))
     );
+  }
+
+  private addMissingData(pokemon?: Pokemon, pokeApiForm?: Pokemon): Pokemon | undefined {
+    if (!pokemon || !pokeApiForm) {
+      return pokemon ?? pokeApiForm;
+    }
+    const ownSprites = Object.fromEntries(Object.entries(pokemon.sprites ?? {}).filter(([, url]) => url));
+    return { ...pokemon, sprites: { ...pokeApiForm.sprites, ...ownSprites } };
   }
 
   private getPokeApiForm$(pokemonName: string): Observable<Pokemon | undefined> {

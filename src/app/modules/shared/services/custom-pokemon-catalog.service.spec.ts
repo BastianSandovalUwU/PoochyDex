@@ -117,6 +117,35 @@ describe('CustomPokemonCatalogService', () => {
     expect(pokeApi.getPokemonByName).toHaveBeenCalledTimes(1);
   });
 
+  describe('when the form only has its Global Link art', () => {
+    const readArtwork = () => {
+      let artwork: { homeShinyUrl?: string; globalLinkArt?: string } | undefined;
+      TestBed.inject(CustomPokemonCatalogService).getPokemonArtwork$('kyurem-black').subscribe(value => artwork = value);
+      return artwork;
+    };
+
+    beforeEach(() => {
+      const form = createPokemon('kyurem-black', '');
+      form.sprites.globalLinkArt = 'global-link.png';
+      api.getAllPokemonForms.and.returnValue(of(respond(form)));
+    });
+
+    it('keeps it and takes the other pictures from PokéAPI', () => {
+      pokeApi.getPokemonByName.and.returnValue(of({
+        name: 'kyurem-black', types: [], species: { name: 'kyurem', url: '' },
+        sprites: { front_default: 'icon.png', other: { home: { front_default: 'home.png', front_shiny: 'shiny.png' } } }
+      } as unknown as PokeApiPokemon));
+      expect(readArtwork()).toEqual({ homeShinyUrl: 'shiny.png', globalLinkArt: 'global-link.png' });
+      expect(readSprite('kyurem-black')).toBe('home.png');
+      expect(readCard('kyurem-black', 646)?.type).toBe('Electric');
+    });
+
+    it('keeps it when PokéAPI fails', () => {
+      expect(readArtwork()).toEqual({ globalLinkArt: 'global-link.png' });
+      expect(readSprite('kyurem-black')).toBe(placeholder);
+    });
+  });
+
   it('uses the pictures of the species when the form has none', () => {
     api.getAllPokemon.and.returnValue(of(respond(createPokemon('koraidon', 'koraidon.png'))));
     pokeApi.getPokemonByName.and.returnValue(of({
