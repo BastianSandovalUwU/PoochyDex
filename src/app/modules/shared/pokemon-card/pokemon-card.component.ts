@@ -1,5 +1,6 @@
 import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { HelperService } from '../services/helper.service';
+import { formatPokemonName } from '../../../../../entities/common/enum';
 import { Pokemon } from '../../../../../entities/poochydex-api/pokemon.type';
 
 /** Longer names use a smaller text, so that two lines fit above the types. */
@@ -28,7 +29,7 @@ export class PokemonCardComponent {
   }
 
   hasLongName(): boolean {
-    return this.pokemon.name.length > LONG_NAME_LENGTH;
+    return formatPokemonName(this.pokemon.name, this.language).length > LONG_NAME_LENGTH;
   }
 
   getPokemonRouterLink(): string[] {

@@ -10,6 +10,7 @@ import { ALL_POKEMON_KANTO } from '../../../../../entities/common/kanto-pokemon-
 import { ALL_POKEMON_PALDEA } from '../../../../../entities/common/paldea-pokemon-data';
 import { ALL_POKEMON_SINNOH } from '../../../../../entities/common/sinnoh-pokemon-data';
 import { ALL_POKEMON_UNOVA } from '../../../../../entities/common/unova-pokemon-data';
+import { formatPokemonName } from '../../../../../entities/common/enum';
 import { PokemonList } from '../../../../../entities/pokemon-list.entity';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -65,7 +66,8 @@ export class SearchButtonComponent implements OnInit {
 
   filterData() {
     const query = this.searchQuery.toLowerCase();
-    this.filteredData = this.data.filter(item => item.name.toLowerCase().includes(query));
+    this.filteredData = this.data.filter(({ name }) => name.toLowerCase().includes(query)
+      || formatPokemonName(name, this.language).toLowerCase().includes(query));
     this.limitedFilteredData = this.filteredData.slice(0, 10);
   }
 

@@ -1,6 +1,6 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { LanguageService } from '../services/language.service';
-import { translatePokemonName } from '../../../../../entities/common/enum';
+import { formatPokemonName } from '../../../../../entities/common/enum';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Pipe({
@@ -22,6 +22,6 @@ export class TranslatePokemonNamePipe implements PipeTransform {
   }
 
   transform(value: string): string {
-    return translatePokemonName(value, this.language);
+    return formatPokemonName(value, this.language);
   }
 }

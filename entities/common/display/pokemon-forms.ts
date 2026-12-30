@@ -1,3 +1,5 @@
+import { POKEMON_FORM_NAMES_ES } from '../i18n/pokemon-form-names';
+
 export enum PokemonBaseName {
   DEOXYS = 'deoxys',
   WORMDAM = 'wormadam',
@@ -83,6 +85,37 @@ const POKE_API_TO_CATALOG_NAME: Record<string, string> = Object.fromEntries(
   Object.entries(CATALOG_TO_POKE_API_NAME).map(([catalogName, pokeApiName]) => [pokeApiName, catalogName])
 );
 
+/** Forms that our own API does not have because they look the same as another one that it has. */
+const SAME_LOOK_FORMS: Record<string, string> = {
+  'zygarde-50-power-construct': 'zygarde-50',
+  'greninja-battle-bond': 'greninja',
+  'rockruff-own-tempo': 'rockruff',
+  'pikachu-starter': 'pikachu',
+  'eevee-starter': 'eevee',
+  'raticate-totem-alola': 'raticate-alola',
+  'marowak-totem': 'marowak-alola',
+  'mimikyu-totem-disguised': 'mimikyu-disguised',
+  'gumshoos-totem': 'gumshoos',
+  'vikavolt-totem': 'vikavolt',
+  'lurantis-totem': 'lurantis',
+  'salazzle-totem': 'salazzle',
+  'kommo-o-totem': 'kommo-o',
+  'ribombee-totem': 'ribombee',
+  'araquanid-totem': 'araquanid',
+  'togedemaru-totem': 'togedemaru',
+  'minior-orange-meteor': 'minior-red-meteor',
+  'minior-yellow-meteor': 'minior-red-meteor',
+  'minior-green-meteor': 'minior-red-meteor',
+  'minior-blue-meteor': 'minior-red-meteor',
+  'minior-indigo-meteor': 'minior-red-meteor',
+  'minior-violet-meteor': 'minior-red-meteor'
+};
+
+/** Name in our own API of the Pokémon whose pictures are used. */
+export function getPictureName(pokemonName: string): string {
+  return SAME_LOOK_FORMS[pokemonName.toLowerCase()] || getCorrectPokemonName(pokemonName);
+}
+
 /** Name of a Pokémon in our own API, from the one of its species or the one of PokéAPI. */
 export function getCorrectPokemonName(pokemonName: string): string {
   const normalizedName = pokemonName.toLowerCase();
@@ -98,6 +131,11 @@ export function getPokeApiPokemonName(pokemonName: string): string {
 }
 
 export enum PokemonFormName {
+  ZYGARDE_50 = 'zygarde-50',
+  ZYGARDE_10 = 'zygarde-10',
+  ZYGARDE_COMPLETE = 'zygarde-complete',
+  ZYGARDE_50_POWER_CONSTRUCT = 'zygarde-50-power-construct',
+  ZYGARDE_10_POWER_CONSTRUCT = 'zygarde-10-power-construct',
   NIDORAN_F = 'nidoran-f',
   NIDORAN_M = 'nidoran-m',
   HO_OH = 'ho-oh',
@@ -150,11 +188,16 @@ export enum PokemonFormName {
 }
 
 export const POKEMON_FORM_TRANSLATIONS_ES: Record<PokemonFormName, string> & Record<string, string> = {
+  [PokemonFormName.ZYGARDE_50]: 'Zygarde 50%',
+  [PokemonFormName.ZYGARDE_10]: 'Zygarde 10%',
+  [PokemonFormName.ZYGARDE_COMPLETE]: 'Zygarde Completo',
+  [PokemonFormName.ZYGARDE_50_POWER_CONSTRUCT]: 'Zygarde 50% Agrupamiento',
+  [PokemonFormName.ZYGARDE_10_POWER_CONSTRUCT]: 'Zygarde 10% Agrupamiento',
   [PokemonFormName.NIDORAN_F]: 'Nidoran♀',
   [PokemonFormName.NIDORAN_M]: 'Nidoran♂',
   [PokemonFormName.HO_OH]: 'Ho-Oh',
   [PokemonFormName.GIRATINA_ALTERED]: 'Giratina',
-  [PokemonFormName.GIRATINA_ORIGIN]: 'Giratina',
+  [PokemonFormName.GIRATINA_ORIGIN]: 'Giratina Origen',
   [PokemonFormName.TOXTRICITY_AMPED]: 'Toxtricity',
   [PokemonFormName.FRILLISH_MALE]: 'Frillish',
   [PokemonFormName.JELLICENT_MALE]: 'Jellicent',
@@ -165,9 +208,9 @@ export const POKEMON_FORM_TRANSLATIONS_ES: Record<PokemonFormName, string> & Rec
   [PokemonFormName.ENAMORUS_INCARNATE]: 'Enamorus',
   [PokemonFormName.BASCULEGION_MALE]: 'Basculegion',
   [PokemonFormName.SQUAWKABILLY_GREEN_PLUMAGE]: 'Squawkabilly',
-  [PokemonFormName.SQUAWKABILLY_BLUE_PLUMAGE]: 'Squawkabilly',
-  [PokemonFormName.SQUAWKABILLY_YELLOW_PLUMAGE]: 'Squawkabilly',
-  [PokemonFormName.SQUAWKABILLY_WHITE_PLUMAGE]: 'Squawkabilly',
+  [PokemonFormName.SQUAWKABILLY_BLUE_PLUMAGE]: 'Squawkabilly Plumaje Azul',
+  [PokemonFormName.SQUAWKABILLY_YELLOW_PLUMAGE]: 'Squawkabilly Plumaje Amarillo',
+  [PokemonFormName.SQUAWKABILLY_WHITE_PLUMAGE]: 'Squawkabilly Plumaje Blanco',
   [PokemonFormName.MAUSHOLD_FAMILY_OF_FOUR]: 'Maushold',
   [PokemonFormName.PALAFIN_ZERO]: 'Palafin',
   [PokemonFormName.DUDUNSPARCE_TWO_SEGMENT]: 'Dudunsparce',
@@ -201,10 +244,45 @@ export const POKEMON_FORM_TRANSLATIONS_ES: Record<PokemonFormName, string> & Rec
   [PokemonFormName.TERAPAGOS_STELLAR]: 'Terapagos Astral'
 };
 
-export function translatePokemonName(value: string, language: string): string {
+/** Species whose hyphen is part of the name. */
+const HYPHENATED_NAMES: Record<string, string> = {
+  'ho-oh': 'Ho-Oh',
+  'jangmo-o': 'Jangmo-o',
+  'hakamo-o': 'Hakamo-o',
+  'kommo-o': 'Kommo-o',
+  'porygon-z': 'Porygon-Z'
+};
+
+/** Forms that are named the same way in every species: the ending of the slug and its Spanish text. */
+const FORM_ENDINGS_ES: [RegExp, string][] = [
+  [/-alola$/, 'de Alola'],
+  [/-galar$/, 'de Galar'],
+  [/-hisui$/, 'de Hisui'],
+  [/-paldea$/, 'de Paldea'],
+  [/-gmax$/, 'Gigamax'],
+  [/-primal$/, 'Primigenio'],
+  [/-mega$/, 'Mega'],
+  [/-mega-x$/, 'Mega X'],
+  [/-mega-y$/, 'Mega Y'],
+  [/-mega-z$/, 'Mega Z']
+];
+
+function capitalizeSlug(slug: string): string {
+  return slug.split(/[- ]/).map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+}
+
+/** Name to show on screen, from the slug of PokéAPI: `meowth-alola` -> `Meowth de Alola`. */
+export function formatPokemonName(name: string, language: string): string {
+  const slug = (name ?? '').toLowerCase();
   if (language === 'es') {
-    const normalizedValue = value.toLowerCase();
-    return POKEMON_FORM_TRANSLATIONS_ES[normalizedValue] || value;
+    const translation = POKEMON_FORM_TRANSLATIONS_ES[slug] ?? POKEMON_FORM_NAMES_ES[slug];
+    if (translation) {
+      return translation;
+    }
+    const ending = FORM_ENDINGS_ES.find(([pattern]) => pattern.test(slug));
+    if (ending) {
+      return `${formatPokemonName(slug.replace(ending[0], ''), language)} ${ending[1]}`;
+    }
   }
-  return value;
+  return HYPHENATED_NAMES[slug] ?? capitalizeSlug(slug);
 }

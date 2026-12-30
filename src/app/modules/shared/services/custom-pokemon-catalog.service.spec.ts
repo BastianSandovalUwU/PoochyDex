@@ -36,6 +36,7 @@ describe('CustomPokemonCatalogService', () => {
 
   beforeEach(() => {
     pokeApi = jasmine.createSpyObj('PokeApiService', ['getPokemonByName']);
+    pokeApi.getPokemonByName.and.returnValue(throwError(() => new Error('not found')));
     api = jasmine.createSpyObj('PoochyDexApiService', ['getAllPokemon', 'getAllPokemonForms']);
     api.getAllPokemon.and.returnValue(of(respond(createPokemon('raichu', 'raichu.png'))));
     api.getAllPokemonForms.and.returnValue(of(respond(createPokemon('raichu-mega-x', 'mega-x.png'))));
@@ -80,6 +81,8 @@ describe('CustomPokemonCatalogService', () => {
 
   it('takes the card of a form that is not in the catalog from PokéAPI', () => {
     pokeApi.getPokemonByName.and.returnValue(of({
+      name: 'rotom-wash',
+      species: { name: 'rotom', url: '' },
       types: [{ slot: 1, type: { name: 'electric', url: '' } }, { slot: 2, type: { name: 'water', url: '' } }],
       sprites: { front_default: 'wash.png' }
     } as unknown as PokeApiPokemon));
@@ -93,5 +96,32 @@ describe('CustomPokemonCatalogService', () => {
     const card = readCard('rotom-wash', 479);
     expect(card?.number).toBe(479);
     expect(card?.sprites.iconUrl).toBe(placeholder);
+  });
+
+  it('uses the pictures of the form that looks the same', () => {
+    api.getAllPokemon.and.returnValue(of(respond(createPokemon('zygarde-50', 'zygarde.png'))));
+    expect(readSprite('zygarde-50-power-construct')).toBe('zygarde.png');
+    expect(readCard('zygarde-50-power-construct', 718)?.name).toBe('zygarde-50-power-construct');
+    expect(pokeApi.getPokemonByName).not.toHaveBeenCalled();
+  });
+
+  it('takes the pictures of a missing form from PokéAPI, and asks only once', () => {
+    pokeApi.getPokemonByName.and.returnValue(of({
+      name: 'zygarde-complete', types: [], species: { name: 'zygarde', url: '' },
+      sprites: { front_default: 'icon.png', other: { home: { front_default: 'home.png', front_shiny: 'shiny.png' } } }
+    } as unknown as PokeApiPokemon));
+    let shiny: string | undefined;
+    TestBed.inject(CustomPokemonCatalogService).getPokemonArtwork$('zygarde-complete').subscribe(({ homeShinyUrl }) => shiny = homeShinyUrl);
+    expect(shiny).toBe('shiny.png');
+    expect(readSprite('zygarde-complete')).toBe('home.png');
+    expect(pokeApi.getPokemonByName).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the pictures of the species when the form has none', () => {
+    api.getAllPokemon.and.returnValue(of(respond(createPokemon('koraidon', 'koraidon.png'))));
+    pokeApi.getPokemonByName.and.returnValue(of({
+      name: 'koraidon-limited-build', types: [], species: { name: 'koraidon', url: '' }, sprites: { front_default: null }
+    } as unknown as PokeApiPokemon));
+    expect(readSprite('koraidon-limited-build')).toBe('koraidon.png');
   });
 });

@@ -1,5 +1,5 @@
 import { EvolutionDetail } from '../../../../../entities/evolution-chain.entity';
-import { getTypeNameByLanguage, translatePokemonName } from '../../../../../entities/common/enum';
+import { formatPokemonName, getTypeNameByLanguage } from '../../../../../entities/common/enum';
 import { EVOLUTION_ITEM_NAMES, EVOLUTION_MOVE_NAMES } from '../../../../../entities/common/i18n/evolution-names';
 import { LocalizedText } from '../../../../../entities/common/i18n/lookup';
 
@@ -50,7 +50,7 @@ const SPECIAL_TRIGGER_TEXTS: Record<string, (way: Partial<EvolutionDetail>) => L
   'meltan-candies': () => ({ en: '400 Meltan Candies in Pokémon GO', es: '400 Caramelos Meltan en Pokémon GO' })
 };
 
-/** `mr-mime` -> `Mr Mime` */
+/** `water-stone` -> `Water Stone` */
 function toTitle(slug: string): string {
   return slug.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 }
@@ -91,7 +91,7 @@ export function describeEvolution(details: EvolutionDetail[], currentLanguage: s
 
   const language = currentLanguage === 'es' ? 'es' : 'en';
   const say = (en: string, es: string) => language === 'es' ? es : en;
-  const nameSpecies = (species: string) => toTitle(translatePokemonName(species, language));
+  const nameSpecies = (species: string) => formatPokemonName(species, language);
   const nameMove = (move: string) => EVOLUTION_MOVE_NAMES[move]?.[language] ?? toTitle(move);
 
   const way = getSharedConditions(ways);

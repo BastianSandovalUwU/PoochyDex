@@ -5,7 +5,7 @@ import { Pokemon, PokemonForm } from '../../../../../entities/poochydex-api/poke
 import { Pokemon as PokeApiPokemon } from '../../../../../entities/pokemon.entity';
 import { PokeApiService } from './poke-api.service';
 import { PokemonSpriteOption } from '../../../../../entities/poochydex-api/pokemon-sprite-option';
-import { getCorrectPokemonName } from '../../../../../entities/common/enum';
+import { getPictureName } from '../../../../../entities/common/enum';
 
 const SPRITE_PLACEHOLDER = 'https://i.imgur.com/uKx7iOF.png';
 
@@ -22,6 +22,9 @@ export class CustomPokemonCatalogService {
 
   allPokemon: Pokemon[] = [];
   allPokemonForms: PokemonForm[] = [];
+
+  /** Forms that had to be asked to PokéAPI, so that each one is only asked once. */
+  private readonly pokeApiForms = new Map<string, Observable<Pokemon | undefined>>();
 
   /**
    * Emits once both the Pokémon list and the forms list have loaded, so callers loading
@@ -51,9 +54,63 @@ export class CustomPokemonCatalogService {
   }
 
   private findByName(pokemonName: string): Pokemon | PokemonForm | undefined {
-    const name = getCorrectPokemonName(pokemonName);
+    const name = getPictureName(pokemonName);
     return this.allPokemon.find(pokemon => pokemon.name === name)
       ?? this.allPokemonForms.find(form => form.name === name);
+  }
+
+  /**
+   * The Pokémon of the custom API or, when it does not have it or has it without pictures
+   * (Rotom Wash, Zygarde Complete...), one with the types and pictures of PokéAPI.
+   */
+  private findWithPictures$(pokemonName: string): Observable<Pokemon | undefined> {
+    return this.catalogReady$.pipe(
+      map(() => this.findByName(pokemonName)),
+      catchError(() => of(undefined)),
+      switchMap(pokemon => pokemon?.sprites?.iconUrl || pokemon?.sprites?.homeUrl
+        ? of(pokemon)
+        : this.getPokeApiForm$(pokemonName))
+    );
+  }
+
+  private getPokeApiForm$(pokemonName: string): Observable<Pokemon | undefined> {
+    let form$ = this.pokeApiForms.get(pokemonName);
+    if (!form$) {
+      form$ = this.pokeApiService.getPokemonByName(pokemonName).pipe(
+        map(pokemon => this.convertPokeApiForm(pokemon)),
+        catchError(() => {
+          this.pokeApiForms.delete(pokemonName);
+          return of(undefined);
+        }),
+        shareReplay(1)
+      );
+      this.pokeApiForms.set(pokemonName, form$);
+    }
+    return form$;
+  }
+
+  /** The few forms without any picture, like the builds of Koraidon, use the ones of their species. */
+  private convertPokeApiForm({ name, types, species, sprites }: PokeApiPokemon): Pokemon {
+    const base = this.findByName(species.name);
+    const home = sprites?.other?.home;
+    const artwork = sprites?.other?.['official-artwork'];
+    const ownPicture = home?.front_default || artwork?.front_default;
+    const ownShiny = home?.front_default ? home.front_shiny : artwork?.front_shiny;
+    const [type = '', type2] = types
+      .map(({ type: { name: typeName } }) => typeName.charAt(0).toUpperCase() + typeName.slice(1));
+
+    return {
+      number: base?.number ?? 0,
+      name,
+      type,
+      type2,
+      generationId: base?.generationId ?? 0,
+      sprites: {
+        homeUrl: ownPicture || base?.sprites.homeUrl || '',
+        homeShinyUrl: (ownPicture ? ownShiny : base?.sprites.homeShinyUrl) || '',
+        iconUrl: sprites?.front_default || ownPicture || base?.sprites.iconUrl || ''
+      }
+    };
   }
 
   /**
@@ -63,9 +120,8 @@ export class CustomPokemonCatalogService {
   getPokemonSpriteImg(pokemonName: string, option: PokemonSpriteOption): Observable<string> {
     const placeholder = SPRITE_PLACEHOLDER;
 
-    return this.catalogReady$.pipe(
-      map(() => {
-        const pokemon = this.findByName(pokemonName);
+    return this.findWithPictures$(pokemonName).pipe(
+      map(pokemon => {
         if (!pokemon || !pokemon.sprites) {
           return placeholder;
         }
@@ -84,48 +140,27 @@ export class CustomPokemonCatalogService {
           default:
             return placeholder;
         }
-      }),
-      catchError(() => of(placeholder))
+      })
     );
   }
 
-  /**
-   * Data for `app-pokemon-card`, under the name it was asked for. The forms that the custom API
-   * does not have (Rotom Wash, Pikachu with a cap...) or has without pictures take their types and sprite from PokéAPI.
-   */
+  /** Data for `app-pokemon-card`, under the name it was asked for. */
   getPokemonForCard(pokemonName: string, pokedexNumber: number): Observable<Pokemon> {
-    return this.catalogReady$.pipe(
-      map(() => this.findByName(pokemonName)),
-      catchError(() => of(undefined)),
-      switchMap(pokemon => pokemon?.sprites?.iconUrl || pokemon?.sprites?.homeUrl
-        ? of(this.withCardIcon(pokemon, pokemonName))
-        : this.pokeApiService.getPokemonByName(pokemonName).pipe(
-          map(pokeApiPokemon => this.createCardPokemon(pokemonName, pokedexNumber, pokeApiPokemon)),
-          catchError(() => of(this.createCardPokemon(pokemonName, pokedexNumber)))
-        ))
+    return this.findWithPictures$(pokemonName).pipe(
+      map(pokemon => ({
+        type: '',
+        generationId: 0,
+        ...pokemon,
+        name: pokemonName,
+        number: pokedexNumber,
+        sprites: {
+          homeUrl: '',
+          homeShinyUrl: '',
+          ...pokemon?.sprites,
+          iconUrl: pokemon?.sprites.iconUrl || pokemon?.sprites.homeUrl || SPRITE_PLACEHOLDER
+        }
+      }))
     );
-  }
-
-  private withCardIcon(pokemon: Pokemon, name: string): Pokemon {
-    const { iconUrl, homeUrl } = pokemon.sprites;
-    return { ...pokemon, name, sprites: { ...pokemon.sprites, iconUrl: iconUrl || homeUrl } };
-  }
-
-  private createCardPokemon(name: string, pokedexNumber: number, pokeApiPokemon?: PokeApiPokemon): Pokemon {
-    const [type = '', type2] = (pokeApiPokemon?.types ?? [])
-      .map(({ type: { name: typeName } }) => typeName.charAt(0).toUpperCase() + typeName.slice(1));
-    return {
-      number: pokedexNumber,
-      name,
-      type,
-      type2,
-      generationId: 0,
-      sprites: {
-        homeUrl: '',
-        homeShinyUrl: '',
-        iconUrl: pokeApiPokemon?.sprites?.front_default || SPRITE_PLACEHOLDER
-      }
-    };
   }
 
   /**
@@ -134,8 +169,10 @@ export class CustomPokemonCatalogService {
    * Prefer `getPokemonArtwork$` when the catalog may still be in flight (e.g. deep link).
    */
   getPokemonArtwork(pokemonName: string): { homeShinyUrl?: string; sugimoriArt?: string; globalLinkArt?: string } {
-    const pokemon = this.findByName(pokemonName);
+    return this.selectArtwork(this.findByName(pokemonName));
+  }
 
+  private selectArtwork(pokemon?: Pokemon): { homeShinyUrl?: string; sugimoriArt?: string; globalLinkArt?: string } {
     if (!pokemon || !pokemon.sprites) {
       return {};
     }
@@ -149,8 +186,8 @@ export class CustomPokemonCatalogService {
     };
   }
 
-  /** Same as `getPokemonArtwork`, but waits for the catalog lists to finish loading first. */
+  /** Same as `getPokemonArtwork`, but waits for the lists, and for PokéAPI when they lack the form. */
   getPokemonArtwork$(pokemonName: string): Observable<{ homeShinyUrl?: string; sugimoriArt?: string; globalLinkArt?: string }> {
-    return this.catalogReady$.pipe(map(() => this.getPokemonArtwork(pokemonName)));
+    return this.findWithPictures$(pokemonName).pipe(map(pokemon => this.selectArtwork(pokemon)));
   }
 }
