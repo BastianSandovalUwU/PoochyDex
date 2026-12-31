@@ -43,9 +43,11 @@ export class PokemonInfoComponent implements OnChanges, OnDestroy {
   selectedImageType: PokemonSpriteOption = PokemonSpriteOption.Home;
   sugimoriArtUrl?: string;
   globalLinkArtUrl?: string;
+  globalLinkArt2Url?: string;
   hasSugimoriArt: boolean = false;
   hasHomeShiny: boolean = false;
   hasGlobalLinkArt: boolean = false;
+  hasGlobalLinkArt2: boolean = false;
 
   displayedImageLoaded = false;
 
@@ -108,8 +110,10 @@ export class PokemonInfoComponent implements OnChanges, OnDestroy {
     this.artworkLoadSub = this.helperService.getPokemonArtwork$(this.pokemon.name).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(artwork => {
       this.sugimoriArtUrl = artwork.sugimoriArt;
       this.globalLinkArtUrl = artwork.globalLinkArt;
+      this.globalLinkArt2Url = artwork.globalLinkArt2;
       this.hasSugimoriArt = !!artwork.sugimoriArt;
       this.hasGlobalLinkArt = !!artwork.globalLinkArt;
+      this.hasGlobalLinkArt2 = !!artwork.globalLinkArt2;
       this.hasHomeShiny = !!artwork.homeShinyUrl;
       this.selectedImageType = this.resolveInitialSpriteType(artwork);
       this.updateMainSprite();
@@ -155,6 +159,8 @@ export class PokemonInfoComponent implements OnChanges, OnDestroy {
         return this.sugimoriArtUrl || this.pokemonSprite;
       case PokemonSpriteOption.GlobalLinkArt:
         return this.globalLinkArtUrl || this.pokemonSprite;
+      case PokemonSpriteOption.GlobalLinkArt2:
+        return this.globalLinkArt2Url || this.pokemonSprite;
       case PokemonSpriteOption.HomeShiny:
         return this.pokemonSpriteShiny || this.pokemonSprite;
       default:
@@ -197,6 +203,9 @@ export class PokemonInfoComponent implements OnChanges, OnDestroy {
     }
     if (this.hasGlobalLinkArt) {
       options.push(PokemonSpriteOption.GlobalLinkArt);
+    }
+    if (this.hasGlobalLinkArt2) {
+      options.push(PokemonSpriteOption.GlobalLinkArt2);
     }
     return options;
   }

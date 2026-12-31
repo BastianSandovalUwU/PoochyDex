@@ -53,7 +53,8 @@ export class CrudApiComponent implements OnInit {
       homeShinyUrl: '',
       iconUrl: '',
       sugimoriArt: '',
-      globalLinkArt: ''
+      globalLinkArt: '',
+      globalLinkArt2: ''
     }
   };
 
@@ -115,7 +116,8 @@ export class CrudApiComponent implements OnInit {
         homeShinyUrl: '',
         iconUrl: '',
         sugimoriArt: '',
-        globalLinkArt: ''
+        globalLinkArt: '',
+        globalLinkArt2: ''
       }
     };
   }
@@ -144,7 +146,8 @@ export class CrudApiComponent implements OnInit {
         homeShinyUrl: pokemon.sprites.homeShinyUrl,
         iconUrl: pokemon.sprites.iconUrl,
         sugimoriArt: pokemon.sprites.sugimoriArt,
-        globalLinkArt: pokemon.sprites.globalLinkArt
+        globalLinkArt: pokemon.sprites.globalLinkArt,
+        globalLinkArt2: pokemon.sprites.globalLinkArt2
       }
     };
     this.showModal = true;

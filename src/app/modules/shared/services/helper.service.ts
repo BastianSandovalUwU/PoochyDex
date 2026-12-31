@@ -4,7 +4,7 @@ import { Ability } from '../../../../../entities/pokemon.entity';
 import { AbilityName } from '../../../../../entities/pokemon-ability.entity';
 import { DetailMove } from '../../../../../entities/moves.entity';
 import { TargetTypes } from '../../../../../entities/common/const.interface';
-import { Pokemon, PokemonForm } from '../../../../../entities/poochydex-api/pokemon.type';
+import { Pokemon, PokemonArtwork, PokemonForm } from '../../../../../entities/poochydex-api/pokemon.type';
 import { PokemonSpriteOption } from '../../../../../entities/poochydex-api/pokemon-sprite-option';
 import { PokemonCacheService } from './pokemon-cache.service';
 import { CustomPokemonCatalogService } from './custom-pokemon-catalog.service';
@@ -118,11 +118,11 @@ export class HelperService {
     return this.customPokemonCatalog.getPokemonForCard(pokemonName, pokedexNumber);
   }
 
-  getPokemonArtwork(pokemonName: string): { homeShinyUrl?: string; sugimoriArt?: string; globalLinkArt?: string } {
+  getPokemonArtwork(pokemonName: string): PokemonArtwork {
     return this.customPokemonCatalog.getPokemonArtwork(pokemonName);
   }
 
-  getPokemonArtwork$(pokemonName: string): Observable<{ homeShinyUrl?: string; sugimoriArt?: string; globalLinkArt?: string }> {
+  getPokemonArtwork$(pokemonName: string): Observable<PokemonArtwork> {
     return this.customPokemonCatalog.getPokemonArtwork$(pokemonName);
   }
 

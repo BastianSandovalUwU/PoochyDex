@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { combineLatest, Observable, catchError, map, of, shareReplay, switchMap } from 'rxjs';
 import { PoochyDexApiService } from 'app/modules/poochyDexApi/services/poochy-dex-api.service';
-import { Pokemon, PokemonForm } from '../../../../../entities/poochydex-api/pokemon.type';
+import { Pokemon, PokemonArtwork, PokemonForm } from '../../../../../entities/poochydex-api/pokemon.type';
 import { Pokemon as PokeApiPokemon } from '../../../../../entities/pokemon.entity';
 import { PokeApiService } from './poke-api.service';
 import { PokemonSpriteOption } from '../../../../../entities/poochydex-api/pokemon-sprite-option';
@@ -145,6 +145,8 @@ export class CustomPokemonCatalogService {
             return pokemon.sprites.sugimoriArt || placeholder;
           case PokemonSpriteOption.GlobalLinkArt:
             return pokemon.sprites.globalLinkArt || placeholder;
+          case PokemonSpriteOption.GlobalLinkArt2:
+            return pokemon.sprites.globalLinkArt2 || placeholder;
           default:
             return placeholder;
         }
@@ -176,26 +178,27 @@ export class CustomPokemonCatalogService {
    * Synchronous: only reliable once `allPokemon`/`allPokemonForms` have already loaded.
    * Prefer `getPokemonArtwork$` when the catalog may still be in flight (e.g. deep link).
    */
-  getPokemonArtwork(pokemonName: string): { homeShinyUrl?: string; sugimoriArt?: string; globalLinkArt?: string } {
+  getPokemonArtwork(pokemonName: string): PokemonArtwork {
     return this.selectArtwork(this.findByName(pokemonName));
   }
 
-  private selectArtwork(pokemon?: Pokemon): { homeShinyUrl?: string; sugimoriArt?: string; globalLinkArt?: string } {
+  private selectArtwork(pokemon?: Pokemon): PokemonArtwork {
     if (!pokemon || !pokemon.sprites) {
       return {};
     }
 
-    const { homeShinyUrl, sugimoriArt, globalLinkArt } = pokemon.sprites;
+    const { homeShinyUrl, sugimoriArt, globalLinkArt, globalLinkArt2 } = pokemon.sprites;
 
     return {
       ...(homeShinyUrl ? { homeShinyUrl } : {}),
       ...(sugimoriArt ? { sugimoriArt } : {}),
-      ...(globalLinkArt ? { globalLinkArt } : {})
+      ...(globalLinkArt ? { globalLinkArt } : {}),
+      ...(globalLinkArt2 ? { globalLinkArt2 } : {})
     };
   }
 
   /** Same as `getPokemonArtwork`, but waits for the lists, and for PokéAPI when they lack the form. */
-  getPokemonArtwork$(pokemonName: string): Observable<{ homeShinyUrl?: string; sugimoriArt?: string; globalLinkArt?: string }> {
+  getPokemonArtwork$(pokemonName: string): Observable<PokemonArtwork> {
     return this.findWithPictures$(pokemonName).pipe(map(pokemon => this.selectArtwork(pokemon)));
   }
 }

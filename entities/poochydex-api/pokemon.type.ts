@@ -4,7 +4,12 @@ export interface PokemonSprites {
   iconUrl: string;
   sugimoriArt?: string;
   globalLinkArt?: string;
+  /** Another drawing in the style of Global Link: only some Pokémon have more than one. */
+  globalLinkArt2?: string;
 }
+
+/** The pictures besides the Home model and the icon. It only has the ones that exist. */
+export type PokemonArtwork = Partial<Omit<PokemonSprites, 'homeUrl' | 'iconUrl'>>;
 
 export interface Pokemon {
   id?: number;

@@ -6,5 +6,6 @@ export enum PokemonSpriteOption {
   Home = 'home',
   HomeShiny = 'homeShiny',
   SugimoriArt = 'sugimoriArt',
-  GlobalLinkArt = 'globalLinkArt'
+  GlobalLinkArt = 'globalLinkArt',
+  GlobalLinkArt2 = 'globalLinkArt2'
 }

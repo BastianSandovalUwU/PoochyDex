@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { PoochyDexApiService } from 'app/modules/poochyDexApi/services/poochy-dex-api.service';
-import { Pokemon, PokemonAllResponse } from '../../../../../entities/poochydex-api/pokemon.type';
+import { Pokemon, PokemonAllResponse, PokemonArtwork } from '../../../../../entities/poochydex-api/pokemon.type';
 import { PokemonSpriteOption } from '../../../../../entities/poochydex-api/pokemon-sprite-option';
 import { Pokemon as PokeApiPokemon } from '../../../../../entities/pokemon.entity';
 import { CustomPokemonCatalogService } from './custom-pokemon-catalog.service';
@@ -32,6 +32,12 @@ describe('CustomPokemonCatalogService', () => {
     let card: Pokemon | undefined;
     TestBed.inject(CustomPokemonCatalogService).getPokemonForCard(name, pokedexNumber).subscribe(pokemon => card = pokemon);
     return card;
+  };
+
+  const readArtwork = (name: string): PokemonArtwork | undefined => {
+    let artwork: PokemonArtwork | undefined;
+    TestBed.inject(CustomPokemonCatalogService).getPokemonArtwork$(name).subscribe(value => artwork = value);
+    return artwork;
   };
 
   beforeEach(() => {
@@ -118,12 +124,6 @@ describe('CustomPokemonCatalogService', () => {
   });
 
   describe('when the form only has its Global Link art', () => {
-    const readArtwork = () => {
-      let artwork: { homeShinyUrl?: string; globalLinkArt?: string } | undefined;
-      TestBed.inject(CustomPokemonCatalogService).getPokemonArtwork$('kyurem-black').subscribe(value => artwork = value);
-      return artwork;
-    };
-
     beforeEach(() => {
       const form = createPokemon('kyurem-black', '');
       form.sprites.globalLinkArt = 'global-link.png';
@@ -135,15 +135,29 @@ describe('CustomPokemonCatalogService', () => {
         name: 'kyurem-black', types: [], species: { name: 'kyurem', url: '' },
         sprites: { front_default: 'icon.png', other: { home: { front_default: 'home.png', front_shiny: 'shiny.png' } } }
       } as unknown as PokeApiPokemon));
-      expect(readArtwork()).toEqual({ homeShinyUrl: 'shiny.png', globalLinkArt: 'global-link.png' });
+      expect(readArtwork('kyurem-black')).toEqual({ homeShinyUrl: 'shiny.png', globalLinkArt: 'global-link.png' });
       expect(readSprite('kyurem-black')).toBe('home.png');
       expect(readCard('kyurem-black', 646)?.type).toBe('Electric');
     });
 
     it('keeps it when PokéAPI fails', () => {
-      expect(readArtwork()).toEqual({ globalLinkArt: 'global-link.png' });
+      expect(readArtwork('kyurem-black')).toEqual({ globalLinkArt: 'global-link.png' });
       expect(readSprite('kyurem-black')).toBe(placeholder);
     });
+  });
+
+  it('gives both Global Link drawings, and the second one only when it exists', () => {
+    const greninja = createPokemon('greninja', 'greninja.png');
+    greninja.sprites.globalLinkArt = 'global-link.png';
+    greninja.sprites.globalLinkArt2 = 'global-link-2.png';
+    const raichu = createPokemon('raichu', 'raichu.png');
+    raichu.sprites.globalLinkArt = 'raichu-global-link.png';
+    api.getAllPokemon.and.returnValue(of(respond(greninja, raichu)));
+
+    expect(readArtwork('greninja')).toEqual({ globalLinkArt: 'global-link.png', globalLinkArt2: 'global-link-2.png' });
+    expect(readSprite('greninja', PokemonSpriteOption.GlobalLinkArt2)).toBe('global-link-2.png');
+    expect(readArtwork('raichu')).toEqual({ globalLinkArt: 'raichu-global-link.png' });
+    expect(readSprite('raichu', PokemonSpriteOption.GlobalLinkArt2)).toBe(placeholder);
   });
 
   it('uses the pictures of the species when the form has none', () => {

@@ -40,6 +40,13 @@
             Global Link
           </app-ui-button>
         }
+        @if (hasGlobalLinkArt2) {
+          <app-ui-button type="button" variant="ghost" role="radio"
+            [extraClasses]="imageTypeSegmentClass(PokemonSpriteOption.GlobalLinkArt2)"
+            (buttonClick)="selectImageType(PokemonSpriteOption.GlobalLinkArt2)">
+            Global Link 2
+          </app-ui-button>
+        }
       </div>
     </div>
 
